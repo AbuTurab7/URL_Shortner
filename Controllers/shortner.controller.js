@@ -1,0 +1,46 @@
+import {
+  saveToFile,
+  getLinks,
+  getShortLinks,
+} from "../Modals/shortner.modal.js";
+
+export const getShortenURL = async (req, res) => {
+  const Links = await getLinks();
+  res.render("index", { Links, host: req.host });
+};
+
+export const shortener = async (req, res) => {
+  const { url, shortCode } = req.body;
+  const Links = await getLinks();
+  console.log(Links);
+
+  const exists = Links.find((link) => link.shortCode === shortCode);
+
+  if (exists) {
+    return res.send(`
+    <script>
+      alert("Short code already exists. Try another one!");
+      window.location.href = "/";
+    </script>
+  `);
+  }
+
+  await saveToFile({ url, shortCode });
+  res.send(`
+    <script>
+      alert("URL shorten successfully!");
+      window.location.href = "/";
+    </script>
+  `);
+};
+
+export const redirectURL = async (req, res) => {
+  try {
+    const { shortCode } = req.params;
+    const link = await getShortLinks(shortCode);
+    if (!link) return res.redirect("/404");
+    return res.redirect(link.url);
+  } catch (error) {
+    console.log(error);
+  }
+};
